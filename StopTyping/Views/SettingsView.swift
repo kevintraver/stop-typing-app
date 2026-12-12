@@ -513,7 +513,19 @@ private struct TryItSettings: View {
         return String(localized: "No: only \(Self.percent(burst.letters, of: burst.length)) letters, needs \(needed)")
     }
 
-    /// What the detector will do next, following the same rules as `TypingDetector.nudge(for:at:)`.
+    /// A fresh burst can escalate before the gentle cooldown expires.
+    private func escalationBurst(_ detection: DetectorConfiguration) -> TypingDetector.BurstSummary? {
+        guard let burst = activeBurst, let last = model.lastNudge, last.kind != .stop else { return nil }
+        let stop = model.preferences.stopsWhenIgnored
+        guard !stop || last.kind == .gentle else { return nil }
+        if burst.wasNudged { return burst }
+        let delay = stop ? detection.stopDelay : detection.escalationInterval
+        guard delay < detection.cooldown, now - last.time < detection.cooldown,
+              detection.readsAsProse(length: burst.length, letters: burst.letters, wordBreaks: burst.wordBreaks)
+        else { return nil }
+        return burst
+    }
+
     private func nudgeText(_ detection: DetectorConfiguration) -> String {
         if model.preferences.isQuietDuringFocus && model.isInFocus { return String(localized: "None during Focus") }
         let whenProse = String(localized: "Gentle, once this reads as prose")
@@ -524,7 +536,7 @@ private struct TryItSettings: View {
             let left = detection.cooldown - since
             return left >= 1 ? String(localized: "Quiet for \(Self.seconds(left)) after Got It") : whenProse
         }
-        guard let burst = activeBurst, burst.wasNudged else {
+        guard let burst = escalationBurst(detection) else {
             let left = detection.cooldown - since
             return left >= 1 ? String(localized: "Gentle in \(Self.seconds(left)), once this reads as prose") : whenProse
         }
@@ -535,9 +547,10 @@ private struct TryItSettings: View {
             : last.kind == .firm ? String(localized: "Firm again") : String(localized: "Firm nudge")
         let gate = (usesStopWindow ? detection.stopDelay : detection.escalationInterval) - since
         let isLong = burst.length >= detection.paragraphLength || now - burst.start >= detection.sustainedTyping
-        if isLong && gate < 1 { return String(localized: "\(shown) \(next) with the next key") }
+        if !burst.readsAsProse { return String(localized: "\(shown) Waiting for prose.") }
+        if isLong && gate <= 0 { return String(localized: "\(shown) \(next) with the next key") }
         var conditions: [String] = []
-        if gate >= 1 { conditions.append(String(localized: "in \(Self.seconds(gate))")) }
+        if gate > 0 { conditions.append(String(localized: "in \(Self.seconds(ceil(gate)))")) }
         if !isLong {
             conditions.append(String(localized: "once past \(detection.paragraphLength) characters or \(Self.seconds(detection.sustainedTyping)) of typing"))
         }
@@ -552,15 +565,16 @@ private struct TryItSettings: View {
         let length = burst?.length ?? 0
         let usesStopWindow = model.preferences.stopsWhenIgnored
 
-        if let burst, burst.wasNudged, let last = model.lastNudge, last.kind != .stop {
+        if let burst = escalationBurst(detection), let last = model.lastNudge {
             let since = now - last.time
-            let typing = now - burst.start
+            let typing = max(0, now - burst.start)
             let gate = (usesStopWindow ? detection.stopDelay : detection.escalationInterval) - since
             let isLong = length >= detection.paragraphLength || typing >= detection.sustainedTyping
             let title = usesStopWindow ? String(localized: "Stop window")
                 : last.kind == .firm ? String(localized: "Firm nudge again") : String(localized: "Firm nudge")
             let trailing = !isLong ? String(localized: "\(detection.paragraphLength - length) to go")
-                : gate >= 1 ? String(localized: "in \(Self.seconds(gate))") : String(localized: "With the next key")
+                : !burst.readsAsProse ? String(localized: "Not prose yet")
+                : gate > 0 ? String(localized: "in \(Self.seconds(ceil(gate)))") : String(localized: "With the next key")
             return Meter(
                 title: title,
                 value: isLong ? 1 : Double(length) / Double(detection.paragraphLength),
@@ -575,7 +589,7 @@ private struct TryItSettings: View {
                     ),
                     Check(
                         label: String(localized: "\(Self.seconds(usesStopWindow ? detection.stopDelay : detection.escalationInterval)) after the nudge"),
-                        isMet: gate < 1
+                        isMet: gate <= 0
                     ),
                 ]
             )
