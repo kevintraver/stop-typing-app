@@ -21,6 +21,8 @@ struct KeyboardView: View {
         .padding(.horizontal, 3)
         .padding(.top, 10)
         .padding(.bottom, 4)
+        .allowsHitTesting(model.shownNudge == nil)
+        .accessibilityHidden(model.shownNudge != nil)
         .overlay {
             if let nudge = model.shownNudge {
                 NudgeMessage(nudge: nudge, acknowledge: model.acknowledgeNudge)
@@ -39,9 +41,7 @@ struct KeyboardView: View {
                 model.press(.shift)
             }
             .frame(width: 44)
-            Spacer(minLength: 6)
-            characterKeys("zxcvbnm")
-            Spacer(minLength: 6)
+            characterRow("zxcvbnm").padding(.horizontal, 6)
             DeleteKey { model.press(.delete) }.frame(width: 44)
         }
     }
@@ -61,9 +61,7 @@ struct KeyboardView: View {
     private func punctuationRow(switchTo page: KeyboardInput.Page, label: String) -> some View {
         HStack(spacing: 6) {
             FunctionKey(title: label) { model.press(.page(page)) }.frame(width: 44)
-            Spacer(minLength: 6)
-            characterKeys(".,?!'").frame(maxWidth: 260)
-            Spacer(minLength: 6)
+            characterRow(".,?!'").frame(maxWidth: 260).padding(.horizontal, 6)
             DeleteKey { model.press(.delete) }.frame(width: 44)
         }
     }

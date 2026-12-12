@@ -68,11 +68,12 @@ final class KeyboardModel {
             case .firm, .stop: UINotificationFeedbackGenerator().notificationOccurred(.warning)
             }
         }
-        UIAccessibility.post(notification: .screenChanged, argument: nil)
         withAnimation(.snappy(duration: 0.2)) { shownNudge = nudge }
+        UIAccessibility.post(notification: .screenChanged, argument: nil)
     }
 
     func acknowledgeNudge() {
         withAnimation(.snappy(duration: 0.2)) { shownNudge = nil }
+        UIAccessibility.post(notification: .screenChanged, argument: nil)
     }
 }
