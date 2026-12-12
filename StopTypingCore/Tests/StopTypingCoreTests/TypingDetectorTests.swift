@@ -174,6 +174,20 @@ struct TypingDetectorTests {
         #expect(second.nudges.map(\.0) == [.stop])
     }
 
+    @Test func aFreshBurstAfterTheCooldownStartsGentlyEvenIfAlreadyLong() {
+        var detector = TypingDetector()
+        detector.usesStopWindow = true
+        let first = type(sentence, into: &detector)
+        detector.isQuiet = true
+        let quiet = type(paragraph, into: &detector, from: first.end + 120)
+        detector.isQuiet = false
+        let next = detector.register(.text(KeyCounts("a")), at: quiet.end + 0.1)
+
+        #expect(first.nudges.map(\.0) == [.gentle])
+        #expect(quiet.nudges.isEmpty)
+        #expect(next.nudge == .gentle)
+    }
+
     @Test func respectsAConfiguredStopDelay() {
         var detector = TypingDetector()
         detector.usesStopWindow = true

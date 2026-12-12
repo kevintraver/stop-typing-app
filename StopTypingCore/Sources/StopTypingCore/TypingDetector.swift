@@ -179,11 +179,11 @@ public struct TypingDetector: Sendable {
         if lastNudge.kind == .stop {
             return sinceLastNudge >= configuration.cooldown ? .gentle : nil
         }
-        if usesStopWindow && lastNudge.kind == .gentle && isLong && sinceLastNudge >= configuration.stopDelay {
-            return .stop
-        }
         if !burst.wasNudged && sinceLastNudge >= configuration.cooldown {
             return .gentle
+        }
+        if usesStopWindow && lastNudge.kind == .gentle && isLong && sinceLastNudge >= configuration.stopDelay {
+            return .stop
         }
         if !usesStopWindow && isLong && sinceLastNudge >= configuration.escalationInterval {
             return .firm
