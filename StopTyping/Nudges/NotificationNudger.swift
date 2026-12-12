@@ -17,6 +17,10 @@ final class NotificationNudger: NSObject, UNUserNotificationCenterDelegate {
         (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
     }
 
+    func isAuthorized() async -> Bool {
+        await center.notificationSettings().authorizationStatus == .authorized
+    }
+
     func post(_ nudge: Nudge) {
         let content = UNMutableNotificationContent()
         content.title = String(localized: nudge.title)

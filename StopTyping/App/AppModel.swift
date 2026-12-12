@@ -24,6 +24,8 @@ final class AppModel {
     /// The app most recently brought to the front, other than this one. Offered as a quick exclusion.
     private(set) var recentApp: AppInfo?
     private(set) var notificationsDenied = false
+    private var notificationsAuthorized = false
+    @ObservationIgnored private var notificationRequest: Task<Void, Never>?
     /// When the detector last counted a key, in `ProcessInfo.systemUptime` seconds. The Try It tab
     /// watches it and re-reads `currentBurst`; the detector itself changes with every key, so it isn't observed.
     private(set) var lastCountedKey: TimeInterval?
@@ -91,12 +93,22 @@ final class AppModel {
         set {
             preferences.sendsNotifications = newValue
             notificationsDenied = false
-            guard newValue else { return }
-            Task {
-                let granted = await notifier.requestAuthorization()
-                notificationsDenied = !granted
-                if !granted { preferences.sendsNotifications = false }
-            }
+            notificationsAuthorized = false
+            notificationRequest?.cancel()
+            notificationRequest = nil
+            if newValue { checkNotifications(request: true) }
+        }
+    }
+
+    private func checkNotifications(request: Bool = false) {
+        guard preferences.sendsNotifications, notificationRequest == nil else { return }
+        notificationRequest = Task {
+            let granted = request ? await notifier.requestAuthorization() : await notifier.isAuthorized()
+            guard !Task.isCancelled else { return }
+            notificationRequest = nil
+            notificationsAuthorized = granted
+            notificationsDenied = !granted
+            if !granted { preferences.sendsNotifications = false }
         }
     }
 
@@ -216,6 +228,7 @@ final class AppModel {
 
     private func noteActivated(bundleID: String?) {
         updateTapGate()
+        checkNotifications()
         guard let bundleID, bundleID != Bundle.main.bundleIdentifier else { return }
         recentApp = AppInfo(bundleID: bundleID)
     }
@@ -231,7 +244,7 @@ final class AppModel {
     var isInFocus: Bool { focus.isFocused }
 
     var hasNudgeDestination: Bool {
-        preferences.showsOnScreenNudge || preferences.sendsNotifications
+        preferences.showsOnScreenNudge || notificationsAuthorized
     }
 
     /// Start Over in the Try It tab: forgets the burst and the cooldown, so the next prose is nudged right away.
@@ -261,11 +274,11 @@ final class AppModel {
         switch nudge {
         case .gentle, .firm:
             if preferences.showsOnScreenNudge { hud.show(nudge) }
-            if preferences.sendsNotifications { notifier.post(nudge) }
+            if notificationsAuthorized { notifier.post(nudge) }
         case .stop:
             if preferences.skipsStopInFullScreen && FrontmostWindow.isFullScreen {
                 hud.show(.firm)
-                if preferences.sendsNotifications { notifier.post(.firm) }
+                if notificationsAuthorized { notifier.post(.firm) }
             } else {
                 // The stop window already demands attention, so it isn't also sent to Notification Center.
                 showStopWindow()
