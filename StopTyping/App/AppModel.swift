@@ -35,7 +35,7 @@ final class AppModel {
     }
     @ObservationIgnored private var inputGeneration: UInt64?
     @ObservationIgnored private var permissionPolling: Task<Void, Never>?
-    @ObservationIgnored private var snoozeExpiry: Task<Void, Never>?
+    @ObservationIgnored private var snoozeExpiry: DispatchSourceTimer?
     @ObservationIgnored private let hud: NudgeHUD
     @ObservationIgnored private let stopWindow = StopWindow()
     @ObservationIgnored private let focus = FocusStatus()
@@ -162,18 +162,27 @@ final class AppModel {
 
     func resume() {
         snoozeExpiry?.cancel()
+        snoozeExpiry = nil
         preferences.snoozedUntil = nil
         updateTapGate()
     }
 
     private func scheduleSnoozeExpiry(at until: Date) {
         snoozeExpiry?.cancel()
-        snoozeExpiry = Task {
-            try? await Task.sleep(for: .seconds(max(0, until.timeIntervalSinceNow)))
-            guard !Task.isCancelled else { return }
-            preferences.snoozedUntil = nil
-            updateTapGate()
+        let timer = DispatchSource.makeTimerSource(queue: .main)
+        timer.setEventHandler { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.preferences.snoozedUntil == until else { return }
+                if until > .now {
+                    self.scheduleSnoozeExpiry(at: until)
+                } else {
+                    self.resume()
+                }
+            }
         }
+        timer.schedule(wallDeadline: .now() + max(0, until.timeIntervalSinceNow))
+        snoozeExpiry = timer
+        timer.activate()
     }
 
     // MARK: Excluded apps
