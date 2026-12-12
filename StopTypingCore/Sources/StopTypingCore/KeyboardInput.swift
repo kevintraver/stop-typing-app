@@ -53,6 +53,12 @@ public struct KeyboardInput: Equatable, Sendable {
         shift = autocapitalizes ? .once : .off
     }
 
+    /// After an external edit or cursor move, the preceding character is unknown.
+    public mutating func contextChanged() {
+        lastKey = .none
+        lastShiftTap = nil
+    }
+
     /// Applies a key and returns the edits to make, in order.
     public mutating func press(_ key: Key, at time: TimeInterval) -> [Edit] {
         if key != .shift { lastShiftTap = nil }

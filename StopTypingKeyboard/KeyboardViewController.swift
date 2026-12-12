@@ -4,6 +4,7 @@ import UIKit
 /// Hosts the SwiftUI keys. `hasDictationKey` stays false so iOS keeps Apple's own dictation mic in
 /// the strip below the keyboard, which is where every nudge points.
 final class KeyboardViewController: UIInputViewController {
+    private var documentID: UUID?
     private lazy var model = KeyboardModel(
         autocapitalizes: autocapitalizes,
         insertText: { [weak self] text in self?.textDocumentProxy.insertText(text) },
@@ -38,6 +39,27 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        documentID = textDocumentProxy.documentIdentifier
         model.refresh(autocapitalizes: autocapitalizes)
+    }
+
+    override func textDidChange(_ textInput: (any UITextInput)?) {
+        super.textDidChange(textInput)
+        contextChanged()
+    }
+
+    override func selectionDidChange(_ textInput: (any UITextInput)?) {
+        super.selectionDidChange(textInput)
+        contextChanged()
+    }
+
+    private func contextChanged() {
+        let current = textDocumentProxy.documentIdentifier
+        if current != documentID {
+            documentID = current
+            model.refresh(autocapitalizes: autocapitalizes)
+        } else {
+            model.contextChanged()
+        }
     }
 }

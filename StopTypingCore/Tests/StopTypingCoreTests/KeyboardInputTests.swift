@@ -50,6 +50,13 @@ struct KeyboardInputTests {
         #expect(type(letters("ok  next"), into: &input) == "Ok. Next")
     }
 
+    @Test func movingTheCursorCancelsDoubleSpaceReplacement() {
+        var input = KeyboardInput(autocapitalizes: false)
+        _ = type(letters("word "), into: &input)
+        input.contextChanged()
+        #expect(input.press(.space, at: 5) == [.insert(" ")])
+    }
+
     @Test func aThirdSpaceStaysASpace() {
         var input = KeyboardInput(autocapitalizes: false)
         #expect(type(letters("ok   x"), into: &input) == "ok.  x")

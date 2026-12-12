@@ -35,6 +35,10 @@ final class KeyboardModel {
         shownNudge = nil
     }
 
+    func contextChanged() {
+        input.contextChanged()
+    }
+
     func press(_ key: KeyboardInput.Key) {
         let now = ProcessInfo.processInfo.systemUptime
         for edit in input.press(key, at: now) {
