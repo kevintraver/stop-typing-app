@@ -23,7 +23,7 @@ It watches for bursts of typing that read like sentences (several words, mostly 
 - **Download:** the DMG from the [latest release](https://github.com/kevintraver/stop-typing-app/releases/latest), then drag the app to Applications.
 - **Homebrew:** `brew install --cask kevintraver/tap/stop-typing-app`
 
-On first launch a setup window walks through permissions. Only **Input Monitoring** is required (System Settings → Privacy & Security → Input Monitoring); the app starts listening as soon as you allow it, without a relaunch. Notifications and Focus status are optional.
+On first launch a setup window walks through permissions. Only **Input Monitoring** is required (System Settings → Privacy & Security → Input Monitoring); the app starts listening when macOS reports the grant. If setup still asks for access after you’ve turned it on, click **Relaunch**. Notifications and Focus status are optional.
 
 ## Privacy
 

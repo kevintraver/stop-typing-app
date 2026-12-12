@@ -73,7 +73,7 @@ private struct PermissionCallout: View {
             } else {
                 Text("Allow Stop Typing App in Privacy & Security → Input Monitoring. It only counts characters and never stores what you type.")
                 HStack {
-                    Button("Open Privacy Settings") { NSWorkspace.shared.open(KeyboardTap.privacySettingsURL) }
+                    Button("Allow Input Monitoring…") { model.requestInputMonitoring() }
                         .buttonStyle(.borderedProminent)
                     Button("Set Up…") { model.showOnboarding() }
                         .accessibilityHint("Opens the setup checklist")

@@ -89,7 +89,11 @@ private struct GeneralSettings: View {
                 }
                 Toggle(isOn: $model.isQuietDuringFocus) {
                     Text("Stay quiet during Focus")
-                    Text("No nudges at all while Do Not Disturb or another Focus is on.")
+                    if model.focusAccessDenied {
+                        Text("Allow Focus Status access in System Settings to silence nudges.")
+                    } else {
+                        Text("No nudges while Do Not Disturb or another Focus is on.")
+                    }
                 }
             }
 
@@ -101,7 +105,7 @@ private struct GeneralSettings: View {
                         Label("Allowed", systemImage: "checkmark.circle.fill")
                             .foregroundStyle(.green)
                     } else {
-                        Button("Open Privacy Settings") { NSWorkspace.shared.open(KeyboardTap.privacySettingsURL) }
+                        Button("Allow Input Monitoring…") { model.requestInputMonitoring() }
                     }
                 }
             } header: {

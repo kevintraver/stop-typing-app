@@ -226,6 +226,8 @@ final class AppModel {
 
     var lastNudge: (kind: Nudge, time: TimeInterval)? { detector.lastNudge }
 
+    var focusAccessDenied: Bool { focus.accessDenied }
+
     var isInFocus: Bool { focus.isFocused }
 
     var hasNudgeDestination: Bool {

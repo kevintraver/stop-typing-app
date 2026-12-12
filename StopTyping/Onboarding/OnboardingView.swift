@@ -135,10 +135,12 @@ private struct FocusRow: View {
     var body: some View {
         @Bindable var model = model
         ChecklistRow(
-            isDone: model.isQuietDuringFocus,
+            isDone: model.isQuietDuringFocus && !model.focusAccessDenied,
             title: "Focus Status",
             badge: "Optional",
-            detail: "Stays quiet during Do Not Disturb and other Focuses."
+            detail: model.focusAccessDenied
+                ? "Allow Focus Status access in System Settings to silence nudges."
+                : "Stays quiet during Do Not Disturb and other Focuses."
         ) {
             Toggle("Stay quiet during Focus", isOn: $model.isQuietDuringFocus)
                 .toggleStyle(.switch)
