@@ -23,8 +23,18 @@ final class OnboardingWindow: NSObject, NSWindowDelegate {
     }
 
     private func makeWindow(model: AppModel) -> NSWindow {
-        let controller = NSHostingController(rootView: OnboardingView().environment(model))
-        // Sized once from the content below. Letting the hosting controller resize the window
+        let content = OnboardingView()
+            .environment(model)
+            .fixedSize()
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { [weak self] size in
+                guard let window = self?.window, window.contentView?.frame.size != size else { return }
+                window.setContentSize(size)
+                if let screen = window.screen {
+                    window.setFrame(window.constrainFrameRect(window.frame, to: screen), display: true)
+                }
+            }
+        let controller = NSHostingController(rootView: content)
+        // Measure the checklist independently. Letting the hosting controller resize the window
         // (`.preferredContentSize`) fed back into the transparent titlebar's layout and looped until
         // AppKit aborted with "more Update Constraints in Window passes than there are views".
         controller.sizingOptions = []
