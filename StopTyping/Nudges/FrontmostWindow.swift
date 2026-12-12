@@ -41,16 +41,8 @@ enum FrontmostWindow {
         return NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
     }
 
-    /// True when the frontmost app is in full screen.
-    ///
-    /// Native full screen gives the app its own Space, so its windows are the only normal ones on screen.
-    /// Its window stops below the notch, so a frame check has to allow for the top safe-area inset.
+    /// Full-screen windows on a notched display stop below the top safe-area inset.
     static var isFullScreen: Bool {
-        guard let pid = frontmostPID else { return false }
-        let windows = normalWindows
-        if !windows.isEmpty && windows.allSatisfy({ $0[kCGWindowOwnerPID as String] as? pid_t == pid }) {
-            return true
-        }
         guard let frame, let screen else { return false }
         var covered = screen.frame
         covered.size.height -= screen.safeAreaInsets.top
