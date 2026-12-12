@@ -24,7 +24,7 @@ Notes for coding agents (and people) working on Stop Typing App. README.md cover
 
 - **Run the installed app.** `make run` builds, installs to `~/Applications/Stop Typing App.app`, quits the running copy and opens the new one. Don't launch from `build/`.
 - **Permissions follow the signature.** Input Monitoring is keyed to the signing identity and bundle ID (`com.kevintraver.StopTyping`). Ad-hoc signing or a new bundle ID silently loses the grant.
-- **A tap made before Input Monitoring is granted never receives keys**, and macOS doesn't upgrade it. The app only creates the tap after `CGPreflightListenEventAccess()` is true, so no relaunch is needed; Relaunch is only the fallback when tap creation still fails.
+- **A tap made before Input Monitoring is granted never receives keys**, and macOS doesn't upgrade it. The app only creates the tap after `CGPreflightListenEventAccess()` is true, so no relaunch is needed when macOS reports the grant immediately. Relaunch is a fallback if the running process still sees no grant or tap creation fails.
 - **Full-screen windows stop below the notch.** Compare against the screen minus `safeAreaInsets.top`. A lone window can also be a small window on an otherwise empty desktop. Window bounds and owners need no permission; titles need Screen Recording.
 - **Focus detection** (`INFocusStatusCenter`) works without the Communication Notifications entitlement: verified on 2026-10-19 with Do Not Disturb on (no nudges) and off (nudges). It only reports on/off, and reads off if the Focus allows this app.
 - **`actool` resolves relative paths through a daemon** with a different working directory. Pass absolute paths when compiling icons by hand.

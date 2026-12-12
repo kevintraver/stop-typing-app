@@ -293,7 +293,8 @@ final class AppModel {
     func relaunch() {
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.createsNewApplicationInstance = true
-        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { _, _ in
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { app, _ in
+            guard app != nil else { return }
             Task { @MainActor in NSApp.terminate(nil) }
         }
     }
@@ -343,6 +344,12 @@ final class AppModel {
     func refreshPermission() {
         let granted = KeyboardTap.hasPermission
         if granted != hasInputMonitoringPermission { hasInputMonitoringPermission = granted }
+        if !granted && (tapState == .listening || tapState == .unavailable) {
+            stopListening()
+            tapState = .needsPermission
+            pollForPermission()
+            return
+        }
         guard granted, tapState == .needsPermission else { return }
         permissionPolling?.cancel()
         permissionPolling = nil

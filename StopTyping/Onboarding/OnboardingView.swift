@@ -88,6 +88,13 @@ private struct InputMonitoringRow: View {
                 Text("Allowed")
                     .foregroundStyle(.secondary)
             }
+        } footer: {
+            if model.preferences.hasRequestedInputMonitoring && !model.hasInputMonitoringPermission {
+                Text("Already turned it on?")
+                    .font(.callout)
+                Button("Relaunch") { model.relaunch() }
+                    .buttonStyle(.link)
+            }
         }
     }
 }
