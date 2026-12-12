@@ -45,21 +45,13 @@ struct KeyboardInputTests {
         #expect(input.shift == .off)
     }
 
-    @Test func doubleSpaceAfterAWordBecomesAPeriodAndCapitalizesNext() {
+    @Test func repeatedSpacesOnlyInsertSpacesEvenWhenTheHostRejectsEdits() {
         var input = KeyboardInput(autocapitalizes: true)
-        #expect(type(letters("ok  next"), into: &input) == "Ok. Next")
-    }
-
-    @Test func movingTheCursorCancelsDoubleSpaceReplacement() {
-        var input = KeyboardInput(autocapitalizes: false)
-        _ = type(letters("word "), into: &input)
-        input.contextChanged()
-        #expect(input.press(.space, at: 5) == [.insert(" ")])
-    }
-
-    @Test func aThirdSpaceStaysASpace() {
-        var input = KeyboardInput(autocapitalizes: false)
-        #expect(type(letters("ok   x"), into: &input) == "ok.  x")
+        _ = input.press(.character("a"), at: 0)
+        for time in [0.1, 0.2, 0.3] {
+            #expect(input.press(.space, at: time) == [.insert(" ")])
+        }
+        #expect(input.press(.character("b"), at: 0.4) == [.insert("b")])
     }
 
     @Test func sentencePunctuationCapitalizesTheNextWord() {

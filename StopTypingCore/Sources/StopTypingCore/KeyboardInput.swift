@@ -1,10 +1,6 @@
 import Foundation
 
-/// The iPhone keyboard's typing behaviour: which page is showing, shift and caps lock, automatic
-/// capitals after a sentence, and the double-space period.
-///
-/// It never sees the text being edited. Everything it knows comes from its own key presses, and
-/// it keeps only the kind of the last key (space, sentence end, letter), never the key itself.
+/// Tracks capitalization and keyboard layout without reading the field's text.
 public struct KeyboardInput: Equatable, Sendable {
     public enum Page: Equatable, Sendable {
         case letters, numbers, symbols
@@ -39,11 +35,7 @@ public struct KeyboardInput: Equatable, Sendable {
     public private(set) var shift = Shift.off
     public let autocapitalizes: Bool
 
-    private enum LastKey: Equatable {
-        case none, wordCharacter, sentenceEnd, space, other
-    }
-
-    private var lastKey = LastKey.none
+    private var followsSentenceEnd = false
     private var lastShiftTap: TimeInterval?
 
     /// Starts on letters, capitalized if the field wants sentence capitals. The field could be
@@ -55,7 +47,7 @@ public struct KeyboardInput: Equatable, Sendable {
 
     /// After an external edit or cursor move, the preceding character is unknown.
     public mutating func contextChanged() {
-        lastKey = .none
+        followsSentenceEnd = false
         lastShiftTap = nil
     }
 
@@ -66,13 +58,16 @@ public struct KeyboardInput: Equatable, Sendable {
         case .character(let character):
             return [.insert(type(character))]
         case .space:
-            return typeSpace()
+            page = .letters
+            if followsSentenceEnd && autocapitalizes && shift != .locked { shift = .once }
+            followsSentenceEnd = false
+            return [.insert(" ")]
         case .returnKey:
-            lastKey = .other
+            followsSentenceEnd = false
             if autocapitalizes && shift != .locked { shift = .once }
             return [.insert("\n")]
         case .delete:
-            lastKey = .other
+            followsSentenceEnd = false
             return [.deleteBackward]
         case .shift:
             toggleShift(at: time)
@@ -86,38 +81,8 @@ public struct KeyboardInput: Equatable, Sendable {
     private mutating func type(_ character: String) -> String {
         let text = page == .letters && shift != .off ? character.uppercased() : character
         if shift == .once { shift = .off }
-        if [".", "!", "?"].contains(character) {
-            lastKey = .sentenceEnd
-        } else if character.first.map({ $0.isLetter || $0.isNumber }) ?? false {
-            lastKey = .wordCharacter
-        } else {
-            lastKey = .other
-        }
+        followsSentenceEnd = [".", "!", "?"].contains(character)
         return text
-    }
-
-    private mutating func typeSpace() -> [Edit] {
-        defer {
-            // Like the system keyboard, a space after numbers or symbols goes back to letters.
-            page = .letters
-        }
-        switch lastKey {
-        case .space:
-            // Double space after a word: "word␣" becomes "word.␣". A third space stays a space.
-            lastKey = .other
-            if autocapitalizes && shift != .locked { shift = .once }
-            return [.deleteBackward, .insert(". ")]
-        case .sentenceEnd:
-            lastKey = .other
-            if autocapitalizes && shift != .locked { shift = .once }
-            return [.insert(" ")]
-        case .wordCharacter:
-            lastKey = .space
-            return [.insert(" ")]
-        case .none, .other:
-            lastKey = .other
-            return [.insert(" ")]
-        }
     }
 
     private mutating func toggleShift(at time: TimeInterval) {
