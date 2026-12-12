@@ -228,6 +228,10 @@ final class AppModel {
 
     var isInFocus: Bool { focus.isFocused }
 
+    var hasNudgeDestination: Bool {
+        preferences.showsOnScreenNudge || preferences.sendsNotifications
+    }
+
     /// Start Over in the Try It tab: forgets the burst and the cooldown, so the next prose is nudged right away.
     func startOverTyping() {
         detector.startOver()
@@ -254,20 +258,17 @@ final class AppModel {
     private func present(_ nudge: Nudge) {
         switch nudge {
         case .gentle, .firm:
-            showNudge(nudge)
+            if preferences.showsOnScreenNudge { hud.show(nudge) }
+            if preferences.sendsNotifications { notifier.post(nudge) }
         case .stop:
             if preferences.skipsStopInFullScreen && FrontmostWindow.isFullScreen {
-                showNudge(.firm)
+                hud.show(.firm)
+                if preferences.sendsNotifications { notifier.post(.firm) }
             } else {
                 // The stop window already demands attention, so it isn't also sent to Notification Center.
                 showStopWindow()
             }
         }
-    }
-
-    private func showNudge(_ nudge: Nudge) {
-        if preferences.showsOnScreenNudge { hud.show(nudge) }
-        if preferences.sendsNotifications { notifier.post(nudge) }
     }
 
     private func showStopWindow() {
@@ -406,7 +407,7 @@ final class AppModel {
 
         detector.configuration = preferences.detection
         detector.usesStopWindow = preferences.stopsWhenIgnored
-        detector.isQuiet = preferences.isQuietDuringFocus && focus.isFocused
+        detector.isQuiet = !hasNudgeDestination || (preferences.isQuietDuringFocus && focus.isFocused)
         let outcome = detector.register(keystroke.keystroke, at: keystroke.time)
         lastCountedKey = keystroke.time
         if outcome.newProseCharacters > 0 {

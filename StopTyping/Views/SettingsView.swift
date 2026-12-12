@@ -53,8 +53,13 @@ private struct GeneralSettings: View {
             Section {
                 Toggle(isOn: $preferences.stopsWhenIgnored) {
                     Text("Stop me if I keep typing")
-                    Text("If you keep typing after a nudge, show a window you have to click to dismiss.")
+                    if model.hasNudgeDestination {
+                        Text("If you keep typing after a nudge, show a window you have to click to dismiss.")
+                    } else {
+                        Text("Turn on the on-screen nudge or notifications first.")
+                    }
                 }
+                .disabled(!model.hasNudgeDestination)
                 if preferences.stopsWhenIgnored {
                     Toggle(isOn: $preferences.skipsStopInFullScreen) {
                         Text("Not in full-screen apps")
@@ -445,7 +450,9 @@ private struct TryItSettings: View {
             }
 
             Section("What the Detector Sees") {
-                NudgeMeter(meter: meter(detection))
+                if model.hasNudgeDestination && !(model.preferences.isQuietDuringFocus && model.isInFocus) {
+                    NudgeMeter(meter: meter(detection))
+                }
                 if let reason = reasonNotCounting {
                     ReadoutRow("Not counting", value: reason)
                 }
@@ -527,6 +534,7 @@ private struct TryItSettings: View {
     }
 
     private func nudgeText(_ detection: DetectorConfiguration) -> String {
+        if !model.hasNudgeDestination { return String(localized: "Nudges are off") }
         if model.preferences.isQuietDuringFocus && model.isInFocus { return String(localized: "None during Focus") }
         let whenProse = String(localized: "Gentle, once this reads as prose")
         guard let last = model.lastNudge else { return whenProse }
