@@ -18,7 +18,6 @@ final class KeyboardModel {
     @ObservationIgnored private var detector = TypingDetector()
     @ObservationIgnored private let insertText: (String) -> Void
     @ObservationIgnored private let deleteBackward: () -> Void
-    @ObservationIgnored private let stats = StatsStore()
 
     init(autocapitalizes: Bool, insertText: @escaping (String) -> Void, deleteBackward: @escaping () -> Void) {
         input = KeyboardInput(autocapitalizes: autocapitalizes)
@@ -55,11 +54,7 @@ final class KeyboardModel {
     private func count(_ counts: KeyCounts, at time: TimeInterval) {
         guard counts.total > 0 else { return }
         let outcome = detector.register(.text(counts), at: time)
-        if outcome.newProseCharacters > 0 {
-            stats.recordProse(outcome.newProseCharacters)
-        }
         if let nudge = outcome.nudge {
-            stats.recordNudge()
             self.nudge(nudge)
         }
     }
@@ -79,28 +74,5 @@ final class KeyboardModel {
 
     func acknowledgeNudge() {
         withAnimation(.snappy(duration: 0.2)) { shownNudge = nil }
-    }
-}
-
-/// Today's counts, kept in the keyboard's own container: without Full Access it can't share them.
-@MainActor
-private final class StatsStore {
-    private let defaults = UserDefaults.standard
-    private let key = "stats"
-
-    private var stats: DailyStats {
-        get {
-            (defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(DailyStats.self, from: $0) }
-                ?? DailyStats(day: .now)).on(.now)
-        }
-        set { defaults.set(try? JSONEncoder().encode(newValue), forKey: key) }
-    }
-
-    func recordProse(_ characters: Int) {
-        stats.recordProse(characters, at: .now)
-    }
-
-    func recordNudge() {
-        stats.recordNudge(at: .now)
     }
 }
