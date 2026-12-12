@@ -165,47 +165,12 @@ private struct FunctionKey: View {
     }
 }
 
-/// Deletes once on touch, then repeats while held, like the system keyboard.
 private struct DeleteKey: View {
     let action: () -> Void
-    @State private var repeating: Task<Void, Never>?
-    @GestureState private var isPressed = false
 
     var body: some View {
-        Image(systemName: isPressed ? "delete.left.fill" : "delete.left")
-            .font(.system(size: 18, weight: .medium))
-            .foregroundStyle(.primary)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(isPressed ? KeyColors.character : KeyColors.function, in: .rect(cornerRadius: 6))
-            .shadow(color: .black.opacity(0.3), radius: 0, y: 1)
-            .contentShape(.rect)
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .updating($isPressed) { _, state, _ in state = true }
-                    .onChanged { _ in startRepeating() }
-                    .onEnded { _ in stopRepeating() }
-            )
-            .accessibilityElement()
-            .accessibilityLabel("Delete")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { action() }
-    }
-
-    private func startRepeating() {
-        guard repeating == nil else { return }
-        action()
-        repeating = Task {
-            try? await Task.sleep(for: .milliseconds(450))
-            while !Task.isCancelled {
-                action()
-                try? await Task.sleep(for: .milliseconds(90))
-            }
-        }
-    }
-
-    private func stopRepeating() {
-        repeating?.cancel()
-        repeating = nil
+        FunctionKey(systemImage: "delete.left", accessibilityLabel: "Delete", action: action)
+            .buttonRepeatBehavior(.enabled)
     }
 }
 
