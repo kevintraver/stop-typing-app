@@ -1,5 +1,6 @@
 import CoreGraphics
 import StopTypingCore
+import Synchronization
 import Testing
 
 @Suite("Keyboard event privacy")
@@ -22,6 +23,16 @@ struct KeyboardPrivacyTests {
         gate.allow(processID: 42)
         #expect(!gate.accepts(generation: queued.generation))
         #expect(gate.classify(allowed) != nil)
+    }
+
+    @Test func unexpectedDestinationRequestsRevalidationOnlyOnce() throws {
+        let requests = Mutex(0)
+        let gate = TapGate { requests.withLock { $0 += 1 } }
+        let unexpected = try event(for: 99)
+        gate.allow(processID: 42)
+        #expect(gate.classify(unexpected) == nil)
+        #expect(gate.classify(unexpected) == nil)
+        #expect(requests.withLock { $0 } == 1)
     }
 
     @Test func closedGateDoesNotProduceCounts() throws {

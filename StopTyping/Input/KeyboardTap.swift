@@ -16,6 +16,12 @@ struct TimedKeystroke: Sendable {
 final class TapGate: Sendable {
     private let scope = Mutex(InputScope())
 
+    private let onMismatch: @Sendable () -> Void
+
+    init(onMismatch: @escaping @Sendable () -> Void = {}) {
+        self.onMismatch = onMismatch
+    }
+
     func allow(processID: pid_t?) {
         scope.withLock { $0.allow(processID: processID) }
     }
@@ -27,8 +33,8 @@ final class TapGate: Sendable {
     func classify(_ event: CGEvent) -> TimedKeystroke? {
         scope.withLock { scope in
             let destination = event.getIntegerValueField(.eventTargetUnixProcessID)
-            guard let processID = pid_t(exactly: destination),
-                  let generation = scope.capture(processID: processID),
+            let processID = pid_t(exactly: destination) ?? 0
+            guard let generation = scope.capture(processID: processID, onMismatch: onMismatch),
                   let keystroke = Keystroke(event)
             else { return nil }
             return TimedKeystroke(

@@ -13,9 +13,11 @@ public struct InputScope: Sendable {
 
     /// A different destination closes the scope immediately, even if the UI has not handled
     /// the app-switch notification yet. Earlier queued counts then become invalid too.
-    public mutating func capture(processID: Int32) -> UInt64? {
-        guard processID > 0, self.processID == processID else {
+    public mutating func capture(processID: Int32, onMismatch: () -> Void = {}) -> UInt64? {
+        guard let allowed = self.processID else { return nil }
+        guard processID > 0, allowed == processID else {
             allow(processID: nil)
+            onMismatch()
             return nil
         }
         return generation

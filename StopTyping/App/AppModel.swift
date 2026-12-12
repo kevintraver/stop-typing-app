@@ -30,7 +30,9 @@ final class AppModel {
 
     @ObservationIgnored private var detector = TypingDetector()
     @ObservationIgnored private var listening: Task<Void, Never>?
-    @ObservationIgnored private let tapGate = TapGate()
+    @ObservationIgnored private lazy var tapGate = TapGate { [weak self] in
+        Task { @MainActor [weak self] in self?.updateTapGate() }
+    }
     @ObservationIgnored private var inputGeneration: UInt64?
     @ObservationIgnored private var permissionPolling: Task<Void, Never>?
     @ObservationIgnored private var snoozeExpiry: Task<Void, Never>?
