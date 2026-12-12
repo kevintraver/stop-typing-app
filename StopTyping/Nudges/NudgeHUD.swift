@@ -51,7 +51,7 @@ final class NudgeHUD {
     func show(_ nudge: Nudge) {
         let host = NSHostingView(rootView: NudgeView(
             nudge: nudge,
-            onHover: { [weak self] hovering in self?.hoverChanged(hovering, nudge: nudge) },
+            onHover: { [weak self] hovering in self?.hoverChanged(hovering) },
             onClick: { [weak self] in self?.clicked() },
             onDismiss: { [weak self] in self?.dismiss() }
         ))
@@ -69,22 +69,15 @@ final class NudgeHUD {
             isPositioning = false
         }
 
-        if !panel.isVisible {
-            panel.alphaValue = animates ? 0 : 1
-            panel.orderFrontRegardless()
-        }
-        scheduleDismissal(after: nudge == .gentle ? .seconds(3.5) : .seconds(5), fadeIn: true)
+        panel.alphaValue = 1
+        if !panel.isVisible { panel.orderFrontRegardless() }
+        scheduleDismissal(after: nudge == .gentle ? .seconds(3.5) : .seconds(5))
     }
 
     /// Hides the nudge now, if it's showing.
     func dismiss() {
         guard panel.isVisible else { return }
-        dismissal?.cancel()
-        dismissal = Task {
-            await fade(to: 0)
-            guard !Task.isCancelled else { return }
-            panel.orderOut(nil)
-        }
+        scheduleDismissal(after: .zero)
     }
 
     /// A drag moves the window under the pointer, so it ends looking like a click. Only a click
@@ -95,35 +88,28 @@ final class NudgeHUD {
     }
 
     /// Hovering, and so dragging, keeps the nudge on screen; leaving it starts a short countdown.
-    private func hoverChanged(_ hovering: Bool, nudge: Nudge) {
+    private func hoverChanged(_ hovering: Bool) {
         if hovering {
             dismissal?.cancel()
             panel.alphaValue = 1
         } else {
-            scheduleDismissal(after: .seconds(1.5), fadeIn: false)
+            scheduleDismissal(after: .seconds(1.5))
         }
     }
 
-    private func scheduleDismissal(after delay: Duration, fadeIn: Bool) {
+    private func scheduleDismissal(after delay: Duration) {
         dismissal?.cancel()
         dismissal = Task {
-            if fadeIn { await fade(to: 1) }
-            try? await Task.sleep(for: delay)
+            if delay > .zero { try? await Task.sleep(for: delay) }
             guard !Task.isCancelled else { return }
-            await fade(to: 0)
+            if animates {
+                await NSAnimationContext.runAnimationGroup { context in
+                    context.duration = 0.25
+                    panel.animator().alphaValue = 0
+                }
+            }
             guard !Task.isCancelled else { return }
             panel.orderOut(nil)
-        }
-    }
-
-    private func fade(to alpha: CGFloat) async {
-        guard animates else {
-            panel.alphaValue = alpha
-            return
-        }
-        await NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.25
-            panel.animator().alphaValue = alpha
         }
     }
 
@@ -200,7 +186,7 @@ private struct NudgeView: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
-        .background(.regularMaterial, in: .capsule)
+        .background(Color(nsColor: .windowBackgroundColor), in: .capsule)
         .overlay(Capsule().strokeBorder(.separator))
         .contentShape(.capsule)
         .gesture(WindowDragGesture())
@@ -212,6 +198,7 @@ private struct NudgeView: View {
         }
         .animation(.easeOut(duration: 0.15), value: isHovered)
         .pointerStyle(.grabIdle)
+        .compositingGroup()
         .shadow(color: .black.opacity(0.2), radius: 12, y: 4)
         .padding(24)
         .fixedSize()

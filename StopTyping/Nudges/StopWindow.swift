@@ -108,11 +108,11 @@ private struct StopView: View {
         }
         .padding(22)
         .frame(width: 440)
-        .background(.regularMaterial, in: .rect(cornerRadius: 26, style: .continuous))
+        .background(Color(nsColor: .windowBackgroundColor), in: .rect(cornerRadius: 26, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(.separator))
+        .compositingGroup()
         .shadow(color: .black.opacity(0.25), radius: 24, y: 10)
         .scaleEffect(hasAppeared || reduceMotion ? 1 : 0.96)
-        .opacity(hasAppeared ? 1 : 0)
         .padding(32)
         .onAppear {
             withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) { hasAppeared = true }
