@@ -58,9 +58,12 @@ struct ContentView: View {
             }
             .navigationTitle("Stop Typing App")
             .onChange(of: detection) { _, new in
-                var detection = new
-                detection.paragraphLength = max(detection.paragraphLength, detection.sentenceLength + 10)
-                SharedSettings.detection = detection
+                let minimum = new.sentenceLength + 10
+                if new.paragraphLength < minimum {
+                    detection.paragraphLength = minimum
+                } else {
+                    SharedSettings.detection = new
+                }
             }
             .onChange(of: hapticsEnabled) { _, new in SharedSettings.hapticsEnabled = new }
         }
