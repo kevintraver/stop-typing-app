@@ -61,7 +61,7 @@ struct KeyboardView: View {
     private func punctuationRow(switchTo page: KeyboardInput.Page, label: String) -> some View {
         HStack(spacing: 6) {
             FunctionKey(title: label) { model.press(.page(page)) }.frame(width: 44)
-            characterRow(".,?!'").frame(maxWidth: 260).padding(.horizontal, 6)
+            characterRow(".,?!'").padding(.horizontal, 6)
             DeleteKey { model.press(.delete) }.frame(width: 44)
         }
     }
