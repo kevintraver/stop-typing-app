@@ -72,6 +72,19 @@ struct KeyboardInputTests {
         #expect(type(letters("a") + [.returnKey] + letters("b"), into: &input) == "A\nB")
     }
 
+    @Test func indentingAfterReturnPreservesTheNewline() {
+        var input = KeyboardInput(autocapitalizes: true)
+        #expect(type(letters("a") + [.returnKey] + letters("  b"), into: &input) == "A\n  B")
+    }
+
+    @Test func typingBetweenShiftTapsDoesNotLockCaps() {
+        var input = KeyboardInput(autocapitalizes: false)
+        _ = input.press(.shift, at: 0)
+        _ = input.press(.character("a"), at: 0.1)
+        _ = input.press(.shift, at: 0.2)
+        #expect(type(letters("bc"), into: &input) == "Bc")
+    }
+
     @Test func deleteRemovesOneCharacter() {
         var input = KeyboardInput(autocapitalizes: false)
         #expect(type(letters("abc") + [.delete], into: &input) == "ab")

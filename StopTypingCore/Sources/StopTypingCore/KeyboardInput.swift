@@ -55,13 +55,14 @@ public struct KeyboardInput: Equatable, Sendable {
 
     /// Applies a key and returns the edits to make, in order.
     public mutating func press(_ key: Key, at time: TimeInterval) -> [Edit] {
+        if key != .shift { lastShiftTap = nil }
         switch key {
         case .character(let character):
             return [.insert(type(character))]
         case .space:
             return typeSpace()
         case .returnKey:
-            lastKey = .space
+            lastKey = .other
             if autocapitalizes && shift != .locked { shift = .once }
             return [.insert("\n")]
         case .delete:
