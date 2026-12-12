@@ -37,10 +37,10 @@ final class OnboardingWindow: NSObject, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         window.collectionBehavior = [.moveToActiveSpace]
         window.delegate = self
-        window.setContentSize(controller.view.fittingSize)
 
         let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
         if let visible = screen?.visibleFrame {
+            window.setContentSize(controller.sizeThatFits(in: visible.size))
             window.setFrameOrigin(NSPoint(
                 x: visible.midX - window.frame.width / 2,
                 y: visible.midY - window.frame.height / 2
