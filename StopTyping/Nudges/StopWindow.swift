@@ -25,17 +25,19 @@ final class StopWindow {
             self?.dismiss()
             onDismiss(action)
         })
-        let panel = FocusablePanel(
+        host.safeAreaRegions = []
+        let panel = NSPanel(
             contentRect: NSRect(origin: .zero, size: host.fittingSize),
-            styleMask: [.borderless],
+            styleMask: [.titled, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
+        panel.titleVisibility = .hidden
+        panel.titlebarAppearsTransparent = true
+        panel.backgroundColor = .windowBackgroundColor
+        panel.isOpaque = true
+        panel.level = .statusBar
         panel.contentView = host
-        panel.level = .modalPanel
-        panel.backgroundColor = .clear
-        panel.isOpaque = false
-        panel.hasShadow = false
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
@@ -50,6 +52,8 @@ final class StopWindow {
         self.panel = panel
         NSApp.activate()
         panel.makeKeyAndOrderFront(nil)
+        // Keep a space typed mid-sentence from pressing the first button.
+        panel.makeFirstResponder(nil)
     }
 
     private func dismiss() {
@@ -62,17 +66,10 @@ final class StopWindow {
     }
 }
 
-/// Borderless panels refuse key status by default; this one needs it to hold focus.
-private final class FocusablePanel: NSPanel {
-    override var canBecomeKey: Bool { true }
-}
-
-/// Styled as a bigger sibling of the on-screen nudge: the same material, hairline and red raised hand.
 private struct StopView: View {
     let app: AppInfo?
     let dismiss: (StopWindow.Action) -> Void
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hasAppeared = false
 
     var body: some View {
@@ -97,6 +94,10 @@ private struct StopView: View {
                 if let app {
                     Button("Ignore \(app.name)") { dismiss(.ignore) }
                         .buttonStyle(PillButtonStyle(kind: .quiet))
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .frame(maxWidth: 240)
+                        .help("Ignore \(app.name)")
                 }
                 Spacer(minLength: 12)
                 Button("Snooze 15 Min") { dismiss(.snooze) }
@@ -107,16 +108,9 @@ private struct StopView: View {
             }
         }
         .padding(22)
-        .frame(width: 440)
-        .background(Color(nsColor: .windowBackgroundColor), in: .rect(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(.separator))
-        .compositingGroup()
-        .shadow(color: .black.opacity(0.25), radius: 24, y: 10)
-        .scaleEffect(hasAppeared || reduceMotion ? 1 : 0.96)
-        .padding(32)
-        .onAppear {
-            withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) { hasAppeared = true }
-        }
+        .frame(minWidth: 440)
+        .fixedSize()
+        .onAppear { hasAppeared = true }
     }
 }
 
